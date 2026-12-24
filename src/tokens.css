@@ -1,0 +1,77 @@
+/* ============================================================================
+   NIYA PARFUM — TOKENS
+   Papier crème, brun expresso, encre, caramel · Cormorant Garamond · Manrope
+   Arabe : Amiri (titres), Aref Ruqaa (phrase signature), IBM Plex Sans Arabic
+   ========================================================================== */
+
+:root {
+  /* Palette — un seul accent : le caramel */
+  --paper: #f4eee3;
+  --paper-soft: #ebe2d2;
+  --paper-raised: #fbf7ef;
+  --espresso: #3a2314;
+  --espresso-hover: #4b2f1c;
+  --ink: #211510;
+  --ink-soft: #5a4636;
+  --ink-muted: #6e5a48;
+  --caramel: #8c5e3c;
+  --caramel-soft: #d0a37c; /* même caramel, lisible sur brun profond */
+  --on-dark: #f4eee3;
+  --on-dark-soft: rgba(244, 238, 227, 0.76);
+
+  /* Filets */
+  --line: rgba(33, 21, 16, 0.14);
+  --line-strong: rgba(33, 21, 16, 0.3);
+  --line-dark: rgba(244, 238, 227, 0.18);
+  --scrim: rgba(24, 14, 8, 0.48);
+
+  /* Typographie */
+  --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+  --font-ruqaa: 'Aref Ruqaa', 'Amiri', serif;
+  --font-ar-display: 'Amiri', 'Cormorant Garamond', serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ar-sans: 'IBM Plex Sans Arabic', 'Manrope', sans-serif;
+
+  --text-hero: clamp(3rem, 6.2vw, 6.25rem);
+  --text-h2: clamp(2.25rem, 4.6vw, 4rem);
+  --text-h3: clamp(1.75rem, 2.4vw, 2.25rem);
+  --text-lead: 1.125rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-label: 0.75rem;
+
+  /* Espacements — grille de 8 */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+
+  --container: 1240px;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --section-pad: clamp(4rem, 8vw, 8rem);
+  --header-h: 72px;
+
+  /* Mouvement — lent, retenu */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-1: 180ms;
+  --dur-2: 420ms;
+  --dur-3: 800ms;
+  --dur-4: 1100ms;
+
+  /* Couches */
+  --z-header: 40;
+  --z-menu: 50;
+  --z-sticky: 60;
+  --z-scrim: 70;
+  --z-drawer: 80;
+}
