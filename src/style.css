@@ -421,8 +421,8 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 36px;
-  min-block-size: 36px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   padding-inline: var(--space-2);
   border-radius: 1px;
   font-size: 0.6875rem;
@@ -716,12 +716,14 @@ h2 {
 
 /* Entrée du hero */
 
-.has-motion .rise {
+/* "entry-done" n'est posée qu'au premier changement de langue : l'entrée du hero
+   ne se joue qu'une fois, pas à chaque rendu. */
+.has-motion:not(.entry-done) .rise {
   animation: rise var(--dur-3) var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 
-.has-motion .hero__media.rise {
+.has-motion:not(.entry-done) .hero__media.rise {
   animation-name: rise-media;
 }
 
@@ -760,6 +762,16 @@ h2 {
 .has-motion .reveal.is-in {
   opacity: 1;
   transform: none;
+}
+
+/* Changement de langue : les blocs déjà visibles s'affichent sans rejouer la révélation. */
+.has-motion.is-switching .reveal {
+  transition: none;
+}
+
+/* Pendant ce temps, le navigateur ne décale pas la lecture tout seul. */
+html.is-switching {
+  overflow-anchor: none;
 }
 
 /* ---------------------------------------------------------------- Interlude */
@@ -925,7 +937,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 38px;
+  min-block-size: 44px;
   padding-inline: var(--space-3);
   border-radius: 1px;
   font-size: 0.75rem;
@@ -1757,6 +1769,84 @@ h2 {
 @media (min-width: 1000px) {
   .sticky-buy {
     gap: var(--space-6);
+  }
+}
+
+/* ---------------------------------------------------------------- Bouton agence Web Lik */
+
+/* Pastille indépendante : place fixe, aucun script, aucun suivi de la barre d'achat.
+   Sous 1424px la barre centrée passerait sous la pastille : on la remonte d'une
+   valeur fixe par palier (16 + 132 + 12 en mobile, 24 + 68 + 12 dès 760px). */
+.agency {
+  position: fixed;
+  inset-block-end: 160px;
+  inset-inline-start: 16px;
+  z-index: var(--z-agency);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 46px;
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+  padding-inline: var(--space-4);
+  border: 1px solid var(--caramel-soft);
+  border-radius: 999px;
+  background: var(--espresso);
+  color: var(--on-dark);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 12px 28px -12px rgba(33, 21, 16, 0.45);
+  transition:
+    background var(--dur-1) ease,
+    color var(--dur-1) ease,
+    transform var(--dur-1) ease;
+}
+
+html[lang="ar"] .agency {
+  font-family: var(--font-ar-sans);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}
+
+.agency:hover {
+  background: var(--caramel-soft);
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+
+.agency:hover .agency__dot {
+  background: var(--ink);
+}
+
+/* Anneau double : clair sur les fonds bruns, sombre sur le papier. */
+.agency:focus-visible {
+  outline: 2px solid var(--caramel-soft);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 4px var(--ink),
+    0 12px 28px -12px rgba(33, 21, 16, 0.45);
+}
+
+.agency__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--caramel-soft);
+  flex: none;
+}
+
+@media (min-width: 760px) {
+  .agency {
+    inset-block-end: 104px;
+  }
+}
+
+@media (min-width: 1424px) {
+  .agency {
+    inset-block-end: 16px;
   }
 }
 

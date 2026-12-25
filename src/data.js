@@ -458,6 +458,13 @@ export const FOOTER = {
   },
 };
 
+/* Bouton agence Web Lik (même principe que le template KORA CLUB) */
+export const AGENCY = {
+  whatsappRaw: '212619529213', // WhatsApp de Web Lik
+  label: { fr: 'Tu veux un site comme ça ?', ar: 'بغيتي موقع بحال هادا؟' },
+  message: "Bonjour Web Lik, j'ai vu le site démo Niya Parfum et je veux un site comme ça.",
+};
+
 export const WA = {
   hello: {
     fr: 'Bonjour Niya Parfum, j’ai une question.',

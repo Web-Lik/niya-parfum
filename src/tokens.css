@@ -14,7 +14,7 @@
   --ink: #211510;
   --ink-soft: #5a4636;
   --ink-muted: #6e5a48;
-  --caramel: #8c5e3c;
+  --caramel: #845737;
   --caramel-soft: #d0a37c; /* même caramel, lisible sur brun profond */
   --on-dark: #f4eee3;
   --on-dark-soft: rgba(244, 238, 227, 0.76);
@@ -70,8 +70,9 @@
 
   /* Couches */
   --z-header: 40;
-  --z-menu: 50;
   --z-sticky: 60;
-  --z-scrim: 70;
+  --z-agency: 70;
+  --z-scrim: 72;
+  --z-menu: 75;
   --z-drawer: 80;
 }

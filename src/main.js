@@ -33,6 +33,7 @@ import {
   JOURNAL,
   REVIEWS,
   FOOTER,
+  AGENCY,
   WA,
 } from './data.js';
 
@@ -134,6 +135,8 @@ const state = {
 
 let lastFocus = null;
 let heroIO = null;
+let headerScrollHandler = null;
+let endSwitch = null;
 let els = {};
 
 function lineKey(item) {
@@ -716,6 +719,17 @@ function renderSticky() {
   `;
 }
 
+/* Bouton agence Web Lik : pastille flottante indépendante, place fixe en CSS. */
+function renderAgency() {
+  const href = `https://wa.me/${AGENCY.whatsappRaw}?text=${encodeURIComponent(AGENCY.message)}`;
+  return `
+    <a class="agency" data-agency href="${href}" target="_blank" rel="noopener noreferrer">
+      <span class="agency__dot" aria-hidden="true"></span>
+      <span class="agency__label">${esc(t(AGENCY.label))}</span>
+    </a>
+  `;
+}
+
 function renderDrawer() {
   return `
     <div class="scrim" data-scrim data-action="close-cart" aria-hidden="true"></div>
@@ -756,6 +770,7 @@ function buildApp() {
     </main>
     ${renderFooter()}
     ${renderSticky()}
+    ${renderAgency()}
     ${renderDrawer()}
     <div class="sr-only" role="status" aria-live="polite" data-live></div>
   `;
@@ -955,11 +970,17 @@ function closeMenu(silent = false) {
    MOUVEMENT AU SCROLL
    ========================================================================== */
 
-function initReveal() {
+function initReveal(instant = false) {
   const items = root.querySelectorAll('.reveal');
   if (reducedMotion.matches || !('IntersectionObserver' in window)) {
     items.forEach((el) => el.classList.add('is-in'));
     return;
+  }
+  if (instant) {
+    // Après un changement de langue : ce qui est à l'écran ou au-dessus reste visible.
+    items.forEach((el) => {
+      if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in');
+    });
   }
   const io = new IntersectionObserver(
     (entries) => {
@@ -972,7 +993,9 @@ function initReveal() {
     },
     { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }
   );
-  items.forEach((el) => io.observe(el));
+  items.forEach((el) => {
+    if (!el.classList.contains('is-in')) io.observe(el);
+  });
 }
 
 function initHeroWatch() {
@@ -998,10 +1021,12 @@ function initHeroWatch() {
 }
 
 function initHeaderState() {
+  if (headerScrollHandler) window.removeEventListener('scroll', headerScrollHandler);
   const header = root.querySelector('[data-header]');
   if (!header) return;
   const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
   onScroll();
+  headerScrollHandler = onScroll;
   window.addEventListener('scroll', onScroll, { passive: true });
 }
 
@@ -1009,9 +1034,24 @@ function initHeaderState() {
    RENDU DE LA PAGE
    ========================================================================== */
 
-function renderPage() {
+/* Repère la section en haut de l'écran avant un changement de langue. */
+function captureScrollAnchor() {
+  const blocks = root.querySelectorAll('main > section, .site-footer');
+  for (const el of blocks) {
+    const rect = el.getBoundingClientRect();
+    if (rect.bottom > 0) {
+      return { key: el.id ? `#${el.id}` : `.${el.className.split(' ')[0]}`, offset: rect.top };
+    }
+  }
+  return null;
+}
+
+function renderPage({ skipEntry = false, anchor = null } = {}) {
   closeMenu(true);
   closeDrawer(true);
+
+  const html = document.documentElement;
+  if (skipEntry) html.classList.add('entry-done', 'is-switching');
 
   root.innerHTML = buildApp();
 
@@ -1030,10 +1070,69 @@ function renderPage() {
   if (els.drawer) els.drawer.setAttribute('inert', '');
 
   initHeaderState();
-  initReveal();
+  initReveal(skipEntry);
   initHeroWatch();
   updateCartUI();
   updateSticky();
+
+  if (skipEntry) {
+    // Garde la section lue dans le même cadre pendant que le nouveau texte et
+    // les polices arabes se chargent (la hauteur de la page change).
+    if (endSwitch) endSwitch();
+    let stopped = false;
+    let rafId = 0;
+    let fontsReady = !(document.fonts && document.fonts.ready);
+    const keep = () => {
+      if (stopped || !anchor) return;
+      const el = root.querySelector(anchor.key);
+      if (!el) return;
+      const delta = el.getBoundingClientRect().top - anchor.offset;
+      if (Math.abs(delta) > 1) window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' });
+    };
+    // Le lecteur reprend la main dès qu'il touche à la page ; un nouveau
+    // changement de langue annule les corrections du précédent.
+    const stop = () => {
+      if (stopped) return;
+      stopped = true;
+      window.cancelAnimationFrame(rafId);
+      ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((ev) => window.removeEventListener(ev, stop));
+      html.classList.remove('is-switching');
+      if (endSwitch === stop) endSwitch = null;
+    };
+    endSwitch = stop;
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((ev) =>
+      window.addEventListener(ev, stop, { once: true, passive: true })
+    );
+    // Corrige la position à chaque image : la mise en page bouge plusieurs
+    // fois pendant l'échange des polices. On s'arrête quand les polices sont
+    // prêtes, que la hauteur de page ne bouge plus et qu'un délai est passé.
+    const start = performance.now();
+    let lastHeight = -1;
+    let stableSince = start;
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        fontsReady = true;
+        stableSince = performance.now();
+      });
+    }
+    const tick = (now) => {
+      if (stopped) return;
+      keep();
+      const h = document.documentElement.scrollHeight;
+      if (h !== lastHeight) {
+        lastHeight = h;
+        stableSince = now;
+      }
+      const settled = fontsReady && document.readyState === 'complete' && now - stableSince > 250;
+      if (settled || now - start > 1800) {
+        stop();
+        return;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    keep();
+    rafId = window.requestAnimationFrame(tick);
+  }
 }
 
 /* ============================================================================
@@ -1049,11 +1148,13 @@ document.addEventListener('click', (event) => {
     case 'lang': {
       const next = el.dataset.lang;
       if (next !== getLang()) {
+        const anchor = captureScrollAnchor();
         setLang(next);
         applyDir();
-        renderPage();
+        renderPage({ skipEntry: true, anchor });
         const btn = root.querySelector(`[data-action="lang"][data-lang="${next}"]`);
-        if (btn) btn.focus();
+        // preventScroll: garde le lecteur sur sa section malgré le scroll fluide.
+        if (btn) btn.focus({ preventScroll: true });
       }
       break;
     }
