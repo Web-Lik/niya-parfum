@@ -135,6 +135,9 @@ button {
 .label {
   display: inline-flex;
   align-items: center;
+  /* colle le libellé en haut de sa ligne : sans cela, la police arabe décale
+     le libellé de quelques pixels par rapport au français. */
+  vertical-align: top;
   gap: var(--space-3);
   font-size: var(--text-label);
   font-weight: 600;

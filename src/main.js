@@ -1034,16 +1034,73 @@ function initHeaderState() {
    RENDU DE LA PAGE
    ========================================================================== */
 
-/* Repère la section en haut de l'écran avant un changement de langue. */
-function captureScrollAnchor() {
-  const blocks = root.querySelectorAll('main > section, .site-footer');
-  for (const el of blocks) {
-    const rect = el.getBoundingClientRect();
-    if (rect.bottom > 0) {
-      return { key: el.id ? `#${el.id}` : `.${el.className.split(' ')[0]}`, offset: rect.top };
-    }
+/* Repère le bloc de contenu au bord haut de l'écran avant un changement de
+   langue. On garde ce bloc précis en place, pas seulement sa section : entre
+   le français et l'arabe, la hauteur des textes situés au-dessus de la lecture
+   change, et une section épinglée par son haut laisse le contenu visible
+   glisser de plusieurs dizaines de pixels. */
+const ANCHOR_SELECTOR =
+  'main h1, main h2, main h3, main p, main li, main summary, main details,' +
+  ' main figure, main img, main blockquote, main figcaption, main dd,' +
+  ' main .btn, main .label, main .ticket, main .fine,' +
+  ' .site-footer h2, .site-footer p, .site-footer li, .site-footer .footer__word,' +
+  ' .site-footer .footer__bottom';
+
+/* Chemin stable dans #app : le contenu change de langue, pas la structure. */
+function nodePath(el) {
+  const parts = [];
+  while (el && el !== root) {
+    const parent = el.parentElement;
+    if (!parent) return null;
+    parts.unshift(Array.prototype.indexOf.call(parent.children, el));
+    el = parent;
   }
-  return null;
+  return parts;
+}
+
+function nodeAtPath(parts) {
+  let el = root;
+  for (const index of parts) {
+    if (!el) return null;
+    el = el.children[index];
+  }
+  return el || null;
+}
+
+/* Position de mise en page, sans l'animation d'apparition (translateY). */
+function layoutTop(el) {
+  let y = 0;
+  let node = el;
+  while (node) {
+    y += node.offsetTop;
+    node = node.offsetParent;
+  }
+  return y;
+}
+
+function captureScrollAnchor() {
+  // Ligne de lecture : juste sous l'en-tête fixe. Ce qui est au-dessus est
+  // caché par l'en-tête et ne doit pas servir de repère.
+  const header = root.querySelector('[data-header]');
+  const line = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+  let over = null; // bloc visible qui traverse la ligne (le plus précis)
+  let under = null; // sinon, premier bloc sous la ligne (ligne dans un vide)
+  root.querySelectorAll(ANCHOR_SELECTOR).forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    // Un bloc presque entièrement caché par l'en-tête (simple liseré) ne
+    // sert pas de repère : on prend le premier bloc vraiment visible.
+    const visible = rect.bottom - Math.max(rect.top, line);
+    if (rect.top <= line && visible >= Math.min(16, rect.height)) {
+      over = el;
+    } else if (!under && rect.top > line) {
+      under = el;
+    }
+  });
+  const el = over || under;
+  const path = el ? nodePath(el) : null;
+  if (!path) return null;
+  return { path, offset: layoutTop(el) - window.scrollY };
 }
 
 function renderPage({ skipEntry = false, anchor = null } = {}) {
@@ -1081,21 +1138,29 @@ function renderPage({ skipEntry = false, anchor = null } = {}) {
     if (endSwitch) endSwitch();
     let stopped = false;
     let rafId = 0;
-    let fontsReady = !(document.fonts && document.fonts.ready);
     const keep = () => {
       if (stopped || !anchor) return;
-      const el = root.querySelector(anchor.key);
+      const el = nodeAtPath(anchor.path);
       if (!el) return;
       const delta = el.getBoundingClientRect().top - anchor.offset;
-      if (Math.abs(delta) > 1) window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' });
+      if (Math.abs(delta) > 0.5) window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: 'instant' });
     };
+    const start = performance.now();
+    let lastHeight = -1;
+    let stableSince = start;
     // Le lecteur reprend la main dès qu'il touche à la page ; un nouveau
     // changement de langue annule les corrections du précédent.
+    const onFontsDone = () => {
+      stableSince = performance.now();
+    };
     const stop = () => {
       if (stopped) return;
       stopped = true;
       window.cancelAnimationFrame(rafId);
       ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((ev) => window.removeEventListener(ev, stop));
+      if (document.fonts && document.fonts.removeEventListener) {
+        document.fonts.removeEventListener('loadingdone', onFontsDone);
+      }
       html.classList.remove('is-switching');
       if (endSwitch === stop) endSwitch = null;
     };
@@ -1105,15 +1170,9 @@ function renderPage({ skipEntry = false, anchor = null } = {}) {
     );
     // Corrige la position à chaque image : la mise en page bouge plusieurs
     // fois pendant l'échange des polices. On s'arrête quand les polices sont
-    // prêtes, que la hauteur de page ne bouge plus et qu'un délai est passé.
-    const start = performance.now();
-    let lastHeight = -1;
-    let stableSince = start;
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => {
-        fontsReady = true;
-        stableSince = performance.now();
-      });
+    // chargées, que la hauteur de page ne bouge plus et qu'un délai est passé.
+    if (document.fonts && document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', onFontsDone);
     }
     const tick = (now) => {
       if (stopped) return;
@@ -1123,8 +1182,9 @@ function renderPage({ skipEntry = false, anchor = null } = {}) {
         lastHeight = h;
         stableSince = now;
       }
-      const settled = fontsReady && document.readyState === 'complete' && now - stableSince > 250;
-      if (settled || now - start > 1800) {
+      const fontsBusy = document.fonts && document.fonts.status === 'loading';
+      const settled = !fontsBusy && document.readyState === 'complete' && now - stableSince > 250;
+      if (settled || now - start > 4000) {
         stop();
         return;
       }
