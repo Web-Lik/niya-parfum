@@ -2284,6 +2284,25 @@ html[lang="ar"] .hero__title em {
   text-align: start;
 }
 
+/* Libellés plus courts en arabe : sur mobile, le libellé du hero et la légende
+   de la maison tiennent sur une ligne en arabe, contre deux en français. On
+   réserve la hauteur française en arabe (mêmes largeurs de rupture que le
+   retour à la ligne du français) pour que les titres en dessous restent
+   exactement à la même place au changement de langue. */
+@media (max-width: 397px) {
+  html[lang="ar"] .hero__label {
+    /* 33,6 px (deux lignes françaises) moins 18,2 px (une ligne arabe) */
+    padding-block-end: 15.4px;
+  }
+}
+
+@media (max-width: 458px) {
+  html[lang="ar"] .maison__media figcaption {
+    /* deux lignes françaises de 18 px */
+    min-block-size: 36px;
+  }
+}
+
 /* ============================================================================
    MOUVEMENT RÉDUIT
    ========================================================================== */
